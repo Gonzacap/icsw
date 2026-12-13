@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulacro — Ingeniería y Calidad de Software</title>
+<style>
+  :root{
+    --paper:#EDF1F3;
+    --ink:#16232E;
+    --ink-soft:#54666F;
+    --rule:#A9BAC3;
+    --rule-faint:#C7D3D9;
+    --surface:#F7F9FA;
+    --u1:#6B4E9E;
+    --u2:#0F6F63;
+    --u3:#A03352;
+    --ok:#1C6B4A;
+    --ok-bg:#E4F0E9;
+    --bad:#A32B2B;
+    --bad-bg:#F6E5E5;
+    --accent:var(--ink);
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  :root:not([data-theme="light"]){}
+  @media (prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --paper:#151C21;
+      --ink:#E6EDF0;
+      --ink-soft:#9AAAB3;
+      --rule:#3A4850;
+      --rule-faint:#2A353B;
+      --surface:#1D262C;
+      --u1:#A98BDD;
+      --u2:#4FB3A3;
+      --u3:#E0788F;
+      --ok:#6FD19E;
+      --ok-bg:#1B2E25;
+      --bad:#E88C8C;
+      --bad-bg:#2E1E1E;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#151C21; --ink:#E6EDF0; --ink-soft:#9AAAB3;
+    --rule:#3A4850; --rule-faint:#2A353B; --surface:#1D262C;
+    --u1:#A98BDD; --u2:#4FB3A3; --u3:#E0788F;
+    --ok:#6FD19E; --ok-bg:#1B2E25; --bad:#E88C8C; --bad-bg:#2E1E1E;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Charter","Bitstream Charter","Iowan Old Style","Sitka Text",Georgia,serif;
+    font-size:17px;line-height:1.55;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:0 24px 80px}
+
+  /* ---------- cabecera ---------- */
+  header{padding:44px 0 0}
+  h1{font-size:clamp(25px,4vw,34px);line-height:1.15;font-weight:600;margin:0 0 6px;letter-spacing:-.012em}
+  .sub{color:var(--ink-soft);font-size:16px;margin:0 0 30px}
+
+  /* ---------- setup ---------- */
+  .panel{border-top:1px solid var(--rule);padding-top:22px;margin-bottom:26px}
+  .panel h2{font-size:15px;font-weight:600;margin:0 0 12px;color:var(--ink-soft);letter-spacing:.01em}
+  .choices{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    appearance:none;background:transparent;border:1px solid var(--rule);
+    border-radius:2px;padding:8px 14px;font-family:inherit;font-size:16px;
+    color:var(--ink-soft);cursor:pointer;transition:all .13s;
+  }
+  .chip:hover{border-color:var(--ink);color:var(--ink)}
+  .chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+  .hint{font-size:15px;color:var(--ink-soft);margin:10px 0 0;max-width:62ch}
+
+  .go{
+    appearance:none;border:0;background:var(--ink);color:var(--paper);
+    font-family:inherit;font-size:18px;font-weight:600;
+    padding:13px 30px;border-radius:2px;cursor:pointer;margin-top:10px;
+  }
+  .go:hover{opacity:.87}
+  .go:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .go[disabled]{opacity:.35;cursor:not-allowed}
+
+  /* ---------- barra de examen ---------- */
+  .bar{
+    display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+    border-bottom:1px solid var(--rule-faint);padding-bottom:10px;margin-bottom:24px;
+  }
+  .bar .pos{font-size:15px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .bar .score{margin-left:auto;font-size:15px;font-variant-numeric:tabular-nums;color:var(--ink-soft)}
+  .bar .score b{color:var(--ok);font-weight:600}
+  .bar .score i{color:var(--bad);font-style:normal;font-weight:600}
+  .track{height:3px;background:var(--rule-faint);margin-bottom:26px;position:relative}
+  .track i{position:absolute;inset:0 auto 0 0;background:var(--accent);transition:width .25s}
+
+  .utag{
+    display:inline-block;font-size:13px;letter-spacing:.04em;
+    padding:2px 8px;border:1px solid currentColor;border-radius:2px;
+  }
+  .u1{color:var(--u1)} .u2{color:var(--u2)} .u3{color:var(--u3)}
+
+  .qtext{font-size:19px;line-height:1.45;margin:14px 0 6px;font-weight:600;letter-spacing:-.005em}
+  .qkind{font-size:15px;color:var(--ink-soft);margin:0 0 18px}
+
+  /* ---------- opciones ---------- */
+  .opts{list-style:none;margin:0 0 22px;padding:0}
+  .opt{margin:0 0 8px}
+  .opt label{
+    display:flex;gap:12px;align-items:flex-start;
+    border:1px solid var(--rule-faint);border-radius:2px;
+    padding:12px 14px;cursor:pointer;transition:border-color .12s,background .12s;
+    background:var(--surface);
+  }
+  .opt label:hover{border-color:var(--rule)}
+  .opt input{margin:4px 0 0;flex:0 0 auto;accent-color:var(--ink);width:17px;height:17px}
+  .opt .txt{flex:1 1 auto}
+  .opt input:focus-visible + .txt{outline:2px solid var(--ink);outline-offset:3px}
+
+  .locked .opt label{cursor:default}
+  .opt.correct label{border-color:var(--ok);background:var(--ok-bg)}
+  .opt.wrong label{border-color:var(--bad);background:var(--bad-bg)}
+  .mark{flex:0 0 auto;font-weight:600;font-size:15px}
+  .opt.correct .mark{color:var(--ok)}
+  .opt.wrong .mark{color:var(--bad)}
+
+  /* ---------- veredicto ---------- */
+  .verdict{border-left:3px solid var(--rule);padding:14px 18px;background:var(--surface);margin:0 0 22px}
+  .verdict.ok{border-left-color:var(--ok)}
+  .verdict.bad{border-left-color:var(--bad)}
+  .verdict .head{font-weight:600;margin:0 0 8px}
+  .verdict.ok .head{color:var(--ok)}
+  .verdict.bad .head{color:var(--bad)}
+  .verdict p{margin:0;font-size:16px;max-width:64ch}
+  .verdict p + p{margin-top:9px}
+  .flag{font-size:15px;color:var(--ink-soft);margin-top:10px;padding-top:9px;border-top:1px solid var(--rule-faint)}
+
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .ghost{
+    appearance:none;background:none;border:1px solid var(--rule);border-radius:2px;
+    padding:11px 20px;font-family:inherit;font-size:16px;color:var(--ink-soft);cursor:pointer;
+  }
+  .ghost:hover{border-color:var(--ink);color:var(--ink)}
+  .ghost:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+  /* ---------- resultado ---------- */
+  .final{border-top:1px solid var(--rule);padding-top:28px}
+  .big{font-size:clamp(40px,9vw,64px);line-height:1;font-weight:600;font-variant-numeric:tabular-nums;margin:0 0 4px}
+  .bigsub{color:var(--ink-soft);margin:0 0 26px}
+  table{border-collapse:collapse;width:100%;margin:0 0 26px;font-size:16px}
+  th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--rule-faint)}
+  th{font-weight:600;color:var(--ink-soft);font-size:15px}
+  td.num{font-variant-numeric:tabular-nums;text-align:right;padding-right:0}
+  .review{margin:0 0 26px}
+  .review h3{font-size:17px;margin:0 0 12px}
+  .rev-item{border-left:2px solid var(--bad);padding:2px 0 2px 14px;margin:0 0 16px;max-width:68ch}
+  .rev-item .q{font-weight:600;margin:0 0 5px}
+  .rev-item .a{font-size:16px;color:var(--ink-soft);margin:0}
+  .rev-item .a b{color:var(--ink);font-weight:600}
+
+  footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--rule);color:var(--ink-soft);font-size:15px;max-width:66ch}
+  .hide{display:none!important}
+
+  @media (max-width:620px){
+    body{font-size:16px}
+    .wrap{padding:0 16px 64px}
+    .qtext{font-size:18px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Simulacro del primer parcial</h1>
+  <p class="sub">Ingeniería y Calidad de Software · ISI · UTN FRSF</p>
+</header>
+
+<!-- ============ SETUP ============ -->
+<section id="setup">
+  <div class="panel">
+    <h2>Unidades</h2>
+    <div class="choices" id="units">
+      <button class="chip" data-u="1" aria-pressed="true">I — Ingeniería de Software</button>
+      <button class="chip" data-u="2" aria-pressed="true">II — Procesos</button>
+      <button class="chip" data-u="3" aria-pressed="true">III — Configuración</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Cantidad de preguntas</h2>
+    <div class="choices" id="count">
+      <button class="chip" data-n="10">10</button>
+      <button class="chip" data-n="20" aria-pressed="true">20</button>
+      <button class="chip" data-n="30">30</button>
+      <button class="chip" data-n="0">Todas</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Modo</h2>
+    <div class="choices" id="mode">
+      <button class="chip" data-m="practice" aria-pressed="true">Práctica — corrige al instante</button>
+      <button class="chip" data-m="exam">Examen — corrige al final</button>
+    </div>
+    <p class="hint" id="modehint">Cada respuesta se corrige apenas la enviás, con la explicación de por qué.</p>
+  </div>
+
+  <button class="go" id="start">Empezar</button>
+  <p class="hint" id="avail"></p>
+</section>
+
+<!-- ============ EXAMEN ============ -->
+<section id="quiz" class="hide">
+  <div class="bar">
+    <span class="pos" id="pos"></span>
+    <span class="utag" id="utag"></span>
+    <span class="score" id="score"></span>
+  </div>
+  <div class="track"><i id="track" style="width:0%"></i></div>
+
+  <p class="qtext" id="qtext"></p>
+  <p class="qkind" id="qkind"></p>
+  <ul class="opts" id="opts"></ul>
+
+  <div class="verdict hide" id="verdict">
+    <p class="head" id="vhead"></p>
+    <p id="vbody"></p>
+    <p class="flag hide" id="vflag"></p>
+  </div>
+
+  <div class="actions">
+    <button class="go" id="send">Responder</button>
+    <button class="ghost hide" id="next">Siguiente</button>
+    <button class="ghost" id="quit">Terminar</button>
+  </div>
+</section>
+
+<!-- ============ RESULTADO ============ -->
+<section id="result" class="hide">
+  <div class="final">
+    <p class="big" id="pct"></p>
+    <p class="bigsub" id="pctsub"></p>
+    <table id="breakdown"></table>
+    <div class="review hide" id="review">
+      <h3>Para repasar</h3>
+      <div id="revlist"></div>
+    </div>
+    <div class="actions">
+      <button class="go" id="again">Otra vuelta</button>
+      <button class="ghost hide" id="onlyfails">Rehacer sólo las falladas</button>
+      <button class="ghost" id="back">Cambiar configuración</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Las opciones se mezclan en cada intento, así que no sirve memorizar posiciones. Las preguntas marcadas con ⚠️ tienen la respuesta deducida de la teoría y no confirmada por la cátedra: si te la confirman en clase, verificala.</p>
+</footer>
+
+</div>
+
+<script>
+/* ============================================================
+   BANCO DE PREGUNTAS
+   u = unidad · q = enunciado · o = opciones · c = índices correctos
+   e = explicación · w = advertencia (respuesta no confirmada)
+   ============================================================ */
+const BANK = [
+
+/* ---------------- UNIDAD I ---------------- */
+{u:1,q:"Formalmente podemos afirmar que el software es:",o:[
+"Programas de computadora, documentación asociada y datos para la operación de un sistema",
+"Programas de computadoras",
+"Programas de computadoras, procedimientos, documentación asociada, y datos para la operación de un sistema",
+"Programas de computadoras, y datos para la operación de un sistema"],c:[2],
+e:"Es la definición del IEEE Std 610.12-1990. La trampa es la opción casi idéntica que omite «procedimientos»."},
+
+{u:1,q:"¿Qué define la IEEE como software?",o:[
+"Los documentos que describen la operación y uso",
+"Las estructuras de datos que le permiten manipular información",
+"Las restricciones de calidad y productividad impuestas por el cliente",
+"Las instrucciones (programas) que proporcionan las características y funciones",
+"Herramientas, métodos y procesos utilizados para desarrollarlo",
+"La información que gestiona el producto de software"],c:[0,1,3],
+e:"Los tres componentes de Pressman: instrucciones, estructuras de datos y documentación. Las herramientas y procesos son elementos de la Ingeniería de Software, no del producto; y la información que el software gestiona son datos del negocio."},
+
+{u:1,q:"¿Qué es el software? Seleccione la/s sentencia/s correspondiente/s.",o:[
+"La información relativa a las fuentes de información y stakeholders",
+"Los casos de prueba necesarios para verificar su funcionamiento esperado",
+"La documentación asociada al proyecto",
+"Las instrucciones (programas) que proporcionan las características y funciones",
+"Las estructuras de datos que le permiten manipular información"],c:[2,3,4],
+e:"Los casos de prueba sí son elemento de configuración en la Unidad III, pero no forman parte de la definición de software."},
+
+{u:1,q:"Se muestra un gráfico de tasa de fallas vs. tiempo con forma de bañera. Seleccione la opción correcta:",o:[
+"El gráfico muestra la tasa de fallas del software a lo largo del tiempo",
+"El gráfico muestra la tasa de fallas producida por el análisis de requerimientos",
+"El gráfico muestra la tasa de fallas del hardware a lo largo del tiempo",
+"El gráfico muestra la tasa de falla de cualquier producto industrial a lo largo del tiempo"],c:[2],
+e:"La curva de bañera —mortalidad infantil, meseta, desgaste— es la del hardware. La del software es plana en su versión idealizada y con picos en la real.",
+w:"En otra versión de esta pregunta la cátedra incluye la opción «un producto industrial que se manufactura». Si aparece, el criterio sigue siendo el mismo: la bañera describe algo que se desgasta físicamente."},
+
+{u:1,q:"La documentación de los diferentes productos generados en el proceso de desarrollo de software:",o:[
+"Es siempre necesaria como parte del proceso de desarrollo de software",
+"Sólo se realiza si el proceso de desarrollo de software lo requiere",
+"Brinda «visibilidad» al proceso de Ingeniería de Software",
+"Existen procesos como los Ágiles que prescinden totalmente de ella",
+"Debe evitarse para acelerar los procesos de desarrollo de software"],c:[0,2],
+e:"Siempre necesaria, y su función clave es dar visibilidad al proceso. Las otras tres son variantes del mito de que la documentación es prescindible."},
+
+{u:1,q:"La documentación de un producto de software debe ser generada sólo para entregar al usuario.",o:["Verdadero","Falso"],c:[1],
+e:"Se genera para todo el proceso: modelos, planes, especificaciones y registros internos, no sólo lo que ve el usuario."},
+
+{u:1,q:"Un arquitecto afirma: «El software es flexible y por lo tanto los cambios en los requerimientos pueden ajustarse con facilidad».",o:[
+"Esa flexibilidad se logra siempre al aplicar un proceso de desarrollo ingenieril",
+"Esa flexibilidad no se logra siempre al aplicar un proceso de desarrollo ingenieril",
+"Esa flexibilidad no se puede alcanzar en un producto de software",
+"Esa flexibilidad se logra sólo si se diseña el producto para alcanzarla"],c:[3],
+e:"La flexibilidad no viene gratis con el software ni con aplicar un proceso: es un atributo de calidad que hay que diseñar deliberadamente."},
+
+{u:1,q:"Un líder afirma: «Cuanto más pronto se comience a escribir código, más se tardará en terminarlo».",o:[
+"Esto es un mito de la Ingeniería de Software. Cuanto antes se comience, antes se termina",
+"Lo más importante es el código, por lo tanto debe iniciarse rápidamente la programación",
+"Esto aplica sólo a los proyectos de mayor tamaño o complejidad",
+"Esto aplica en todos los enfoques de procesos de desarrollo de software ingenieriles",
+"Existen procesos de ingeniería de software donde esto no se aplica"],c:[3],
+e:"La afirmación del líder es verdadera: es textual de Pressman. Codificar antes de entender el problema genera retrabajo. La opción que lo llama «mito» invierte el sentido.",
+w:"No se ve la marca oficial en el material. Si la cátedra considera a los enfoques ágiles como excepción, la respuesta sería «existen procesos donde esto no se aplica»."},
+
+{u:1,q:"Un líder afirma: «Si el cronograma va atrasado es posible contratar más programadores para terminar a tiempo».",o:[
+"Funciona sólo en proyectos grandes y complejos",
+"Es algo que se puede aplicar y funciona en todos los proyectos",
+"Es aplicable en proyectos a corto plazo",
+"No funciona en un proyecto en desarrollo"],c:[3],
+e:"Ley de Brooks: agregar personal a un proyecto atrasado lo atrasa más. Los nuevos hay que capacitarlos —lo hacen los que ya estaban— y los canales de comunicación crecen de forma cuadrática."},
+
+{u:1,q:"Tres elementos claves de la Ingeniería de Software son:",o:[
+"Métodos, Orientación a Objetos, Herramientas CASE",
+"Métodos, Herramientas, Procesos",
+"Métodos Formales, CASE, CMMI",
+"Métodos Rigurosos, Herramientas de Diseño, Procedimientos"],c:[1],
+e:"Y los tres se apoyan sobre una base de compromiso con la calidad. Es la figura de las capas."},
+
+{u:1,q:"Un método de Ingeniería de Software:",o:[
+"Sólo se puede aplicar si se dispone de una herramienta gráfica que lo soporte",
+"Empieza a aplicarse en la etapa de programación del proyecto",
+"Indica la manera en que una clase resolverá un mensaje recibido",
+"Incluye reglas, recomendaciones, guías y/o técnicas para generar artefactos de calidad",
+"Indica cómo construir técnicamente el software"],c:[3,4],
+e:"El método indica el «cómo» técnico. La herramienta da soporte al método, no al revés; y los métodos abarcan desde la planificación hasta el mantenimiento, no sólo la programación."},
+
+{u:1,q:"Que el enfoque de la Ingeniería de Software sea «sistemático» implica que el proceso tenga que definirse múltiples veces en la organización.",o:["Verdadero","Falso"],c:[1],
+e:"Es exactamente al revés: el proceso se define UNA vez a nivel organizacional y se INSTANCIA en cada proyecto. Es de las trampas más repetidas del material."},
+
+{u:1,q:"Una de las dificultades esenciales con las que se enfrenta la Ingeniería de Software es que el software es intangible.",o:["Verdadero","Falso"],c:[0],
+e:"Es la invisibilidad de Brooks: el software no tiene representación geométrica natural, no es tangible ni visualizable."},
+
+{u:1,q:"Pressman clasifica «Dominios de Aplicación» y Sommerville define «Tipos de Aplicación». La utilidad de estas clasificaciones es que:",o:[
+"Nos muestran los tipos de sistemas que existen",
+"Nos permite conocer las características de las aplicaciones, y en consecuencia seleccionar un proceso de trabajo",
+"Al no ser similares, tenemos que seleccionar alguno de los dos criterios"],c:[1],
+e:"El sentido de la clasificación es instrumental: sirve para elegir el proceso, no para hacer un catálogo."},
+
+{u:1,q:"Dos problemáticas fundamentales de la Ingeniería de Software son:",o:[
+"Lidiar con la escala y complejidad de sistemas de software",
+"Identificar los requerimientos funcionales y no funcionales, y luego implementarlos",
+"Lidiar con la performance y la seguridad de los sistemas",
+"Identificar qué significa buena calidad y luego alcanzarla"],c:[0],
+e:"La escala y la complejidad es la problemática que da origen a la disciplina.",
+w:"El enunciado habla de «dos problemáticas» pero la consigna original dice «seleccione una». Si la versión que te toque admite varias, la otra candidata es «identificar qué significa buena calidad y luego alcanzarla»."},
+
+{u:1,q:"Uno de los problemas más comunes en el desarrollo de software es:",o:[
+"Incapacidad para organizar y programar las actividades de desarrollo",
+"Incapacidad para dominar la tecnología a utilizar",
+"Incapacidad para estimar tiempo, costos y esfuerzo para el desarrollo de un producto de software",
+"Incapacidad para organizar y conformar los grupos de desarrollo"],c:[2],
+e:"Coincide con la filmina de problemas principales: la planificación y la estimación de costos son frecuentemente imprecisas."},
+
+{u:1,q:"Las herramientas CASE se clasifican en:",o:[
+"Upper CASE para el análisis del problema y Lower CASE para el análisis de la solución",
+"Upper CASE para programación y Lower CASE para diseño",
+"Upper CASE para proyectos grandes y Lower CASE para proyectos chicos",
+"No admiten clasificación: todas dan soporte al mismo conjunto de métodos"],c:[0],
+e:"Upper CASE: actividades de alto nivel, análisis de requerimientos y diseño. Lower CASE: bajo nivel, programación, depuración y pruebas."},
+
+{u:1,q:"Sobre los sistemas heredados (Sommerville), se puede afirmar que:",o:[
+"Condicionan las posibilidades de actualización de hardware",
+"Sólo deben mantenerse por los datos que manejan",
+"Incluyen procesos y procedimientos, además de hardware y software",
+"No proporcionan servicios esenciales del negocio"],c:[0,2],
+e:"Los sistemas heredados dan apoyo a funciones básicas del negocio y son indispensables para él; además de software y hardware, incorporan procesos y procedimientos de la organización, lo que los vuelve difíciles de reemplazar."},
+
+{u:1,q:"«Construir» un sistema de software significa:",o:[
+"Compilar, generar el sistema ejecutable, y dejarlo disponible a los clientes",
+"Compilar, generar el sistema ejecutable, y adjuntar los datos y documentos necesarios para su uso",
+"Compilar y generar el sistema ejecutable",
+"Desarrollar los programas de acuerdo a la especificación de diseño"],c:[1],
+e:"La construcción incluye el ejecutable más todo lo que hace falta para usarlo: datos y documentación. Compilar solo es una parte."},
+
+/* ---------------- UNIDAD II ---------------- */
+{u:2,q:"A la hora de desarrollar software, las actividades que sí o sí se deberán realizar de una manera ingenieril son:",o:[
+"Construcción",
+"Planificación, Modelado, Construcción",
+"Comunicación, Planificación, Modelado, Construcción",
+"Comunicación, Planificación, Modelado, Construcción, Despliegue/Distribución"],c:[3],
+e:"Las cinco actividades estructurales de Pressman, completas. El distractor fuerte es el mismo listado sin el despliegue."},
+
+{u:2,q:"Un «proceso genérico» de desarrollo de software completo debería incluir:",o:[
+"Análisis, Diseño Arquitectónico, Diseño Detallado, Programación, Prueba, Instalación",
+"Especificación, Diseño, Construcción, Prueba, Instalación, Mantenimiento",
+"Análisis, Diseño, Programación, Documentación, Instalación, Mantenimiento",
+"Especificación, Diseño, Construcción, Prueba, Instalación",
+"Análisis, Diseño, Programación, Instalación, Mantenimiento"],c:[1],
+e:"El distractor es el mismo listado sin mantenimiento — y el mantenimiento es entre el 60 y el 80% del esfuerzo del ciclo de vida."},
+
+{u:2,q:"En relación a los conceptos de Proceso y Proyecto, indique las opciones correctas:",o:[
+"Cada proyecto define el proceso o enfoque que debe ser seguido para guiarlo",
+"Un proceso define los métodos y las herramientas a utilizar en un proyecto particular",
+"Un proceso debe ser definido a nivel organización, para que todos los proyectos lo utilicen o instancien",
+"Un proceso definido debe ser adaptado a las características de cada proyecto",
+"El proceso define, entre otras cosas, el modelo de ciclo de vida a utilizar en un proyecto"],c:[2,3,4],
+e:"El proceso es organizacional y el proyecto lo instancia y adapta. La opción que dice que «cada proyecto define el proceso» invierte la relación."},
+
+{u:2,q:"Indique las afirmaciones correctas en relación con el Proceso de Software:",o:[
+"Al definir un proceso es necesario identificar el modelo de proceso o modelo de ciclo de vida a utilizar",
+"Utilizar un proceso no contribuye a la rapidez con la que se desarrollarán los productos de software",
+"Define un marco de trabajo compuesto por actividades estructurales y de soporte, además de un conjunto de tareas para cada actividad",
+"En el marco de la Ingeniería de Software, es sinónimo de proyecto de software",
+"Debe estar explícitamente definido para ser bien administrado"],c:[0,2,4],
+e:"Usar un proceso SÍ contribuye a la rapidez —vía menos retrabajo— y proceso no es sinónimo de proyecto."},
+
+{u:2,q:"En relación al concepto y uso del proceso de desarrollo de software:",o:[
+"Define un conjunto de actividades y resultados asociados que generan un producto de software",
+"Cada proyecto en una organización debe utilizar su propio proceso de desarrollo de software",
+"El proceso define el modelo de proceso o ciclo de vida a utilizar en un proyecto",
+"Define actividades de soporte que deben considerarse en todas las actividades del marco de trabajo",
+"Es sinónimo de Ingeniería de Software",
+"Define el enfoque que se adopta mientras el software está en desarrollo"],c:[0,2,3,5],
+e:"Cada proyecto no define su propio proceso: lo instancia del organizacional. Y el proceso es una de las capas de la Ingeniería de Software, no un sinónimo de ella."},
+
+{u:2,q:"Indique las afirmaciones correctas en relación a los «Modelos de procesos de software»:",o:[
+"Para todos los proyectos, los mismos aspectos tienen incidencia en la elección del modelo de proceso",
+"Los diferentes modelos de procesos de software deben describir las actividades con el mismo nivel de detalle",
+"Los diferentes modelos de procesos de software se definen de acuerdo al producto a desarrollar",
+"Para algunos tipos de aplicación, algunos procesos son más convenientes que otros",
+"Los diferentes modelos de procesos de software organizan las actividades de diferentes formas"],c:[2,3,4],
+e:"No todos los proyectos tienen los mismos aspectos incidiendo en la elección, ni los modelos describen las actividades con igual nivel de detalle: cada uno organiza el trabajo a su manera."},
+
+{u:2,q:"En relación a los modelos de ciclo de vida, indique qué afirmaciones son correctas:",o:[
+"Organizan la secuencia y orden de las actividades del proceso",
+"Se selecciona a nivel organizacional para todos los proyectos que se lleven adelante",
+"Se selecciona de acuerdo a las características del equipo u organización de desarrollo",
+"Descripciones de la forma en que el desarrollo se lleva a cabo realmente",
+"Prescripciones de la forma en que el desarrollo de software debería llevarse a cabo",
+"Todos incluyen los requerimientos del sistema como entrada y el producto liberado al uso como salida"],c:[0,2,4,5],
+e:"Clave: los modelos son PRESCRIPCIONES de cómo debería hacerse, no descripciones de cómo se hace realmente. Y no se eligen una vez para toda la organización, sino por proyecto."},
+
+{u:2,q:"Un «modelo de proceso de software»:",o:[
+"Describe la forma en que el desarrollo de software debería llevarse a cabo",
+"Prescribe la forma en que el desarrollo de software debería llevarse a cabo"],c:[1],
+e:"Prescribe. La distinción describir/prescribir es exactamente lo que se evalúa acá."},
+
+{u:2,q:"¿Cuáles de los siguientes pueden considerarse factores que influencian la selección de un modelo de proceso?",o:[
+"Alcance del proyecto",
+"Conocimiento del dominio",
+"Nivel de riesgo en el proyecto",
+"Lenguaje de programación a utilizar"],c:[0,1,2],
+e:"El lenguaje de programación no es un factor de selección del modelo de proceso. Ese es el distractor."},
+
+{u:2,q:"En la definición del «modelo de proceso» a aplicar en el desarrollo de software están involucrados:",o:[
+"El líder de proyecto y el equipo técnico de desarrollo de software",
+"El equipo técnico del equipo de desarrollo de software",
+"El líder de proyecto",
+"El cliente y el líder de proyecto",
+"El personal gerencial"],c:[0],
+e:"Los dos: ni sólo el líder ni sólo el equipo. Tampoco el cliente ni gerencia."},
+
+{u:2,q:"En relación al modelo de proceso iterativo, indique qué afirmaciones son correctas:",o:[
+"Se pueden repetir las secuencias de ejecución de etapas o fases",
+"Tiene alta dependencia entre fases o etapas",
+"En cada iteración se obtienen versiones más completas del software",
+"Es una variante del modelo cascada",
+"Enfatiza el reuso"],c:[0,2],
+e:"El iterativo busca BAJA dependencia entre fases, no es una variante del cascada, y el reuso lo enfatiza el modelo basado en componentes."},
+
+{u:2,q:"Un modelo de proceso de desarrollo INCREMENTAL se caracteriza por:",o:[
+"Liberar fragmentos de software de acuerdo a cómo se vayan definiendo",
+"Liberar software cuando todas sus partes estén completas",
+"Liberar software cuando todas sus partes estén integradas",
+"Liberar fragmentos de software previamente definidos y planificados"],c:[3],
+e:"La distinción fina: en el INCREMENTAL los incrementos están planificados de antemano. «De acuerdo a cómo se vayan definiendo» describe al ITERATIVO."},
+
+{u:2,q:"Un modelo de proceso de desarrollo ITERATIVO se caracteriza por:",o:[
+"Liberar fragmentos de software de acuerdo a cómo se vayan definiendo",
+"Liberar fragmentos de software previamente definidos y planificados",
+"Liberar fragmentos de software si existen nuevas necesidades",
+"Liberar software cuando todas sus partes están completas"],c:[0],
+e:"Es el par de la pregunta anterior. Iterativo: se va definiendo sobre la marcha. Incremental: previamente planificado."},
+
+{u:2,q:"El modelo prescriptivo «Clásico o En cascada» sigue aplicándose porque:",o:[
+"Promueve la reutilización de software",
+"Permite desarrollar versiones cada vez más completas del software",
+"Existe mucha formación y experiencia al respecto",
+"Refleja en forma directa las actividades del proceso genérico de desarrollo de software"],c:[2,3],
+e:"No promueve reutilización ni versiones incrementales: eso es de otros modelos. Sigue vigente por inercia formativa y por su correspondencia directa con el proceso genérico."},
+
+{u:2,q:"Algunas características interesantes del Proceso Unificado son:",o:[
+"Tiene una clara secuencia de actividades",
+"Es evolutivo",
+"Considera la arquitectura de software como importante",
+"Indica claramente los productos que deben generarse"],c:[1,2,3],
+e:"El UP es iterativo, con disciplinas solapadas en el tiempo (el gráfico de «las jorobas»), así que no tiene una secuencia lineal clara."},
+
+{u:2,q:"Si un problema presenta ALTO RIESGO en algunos factores de desarrollo (conocimientos, costos, tecnología), un modelo de ciclo de vida recomendado es:",o:[
+"Modelo Evolutivo Espiral","Método Ágil Scrum","Proceso Unificado","Modelo en V"],c:[0],
+e:"En el espiral el riesgo es el motor: cada vuelta identifica y resuelve el riesgo dominante antes de avanzar."},
+
+{u:2,q:"Si el producto debe garantizar CALIDAD (minimizar defectos), un ciclo de vida a aplicar es:",o:[
+"Modelo de Desarrollo Basado en Componentes","Modelo Evolutivo Espiral","Modelo en V","Programación Extrema"],c:[2],
+e:"En el V cada nivel de definición tiene su nivel de prueba espejo, y las pruebas se diseñan cuando se especifica."},
+
+{u:2,q:"Si el producto consta de varios SUBSISTEMAS RELATIVAMENTE INDEPENDIENTES y se cuenta con un EQUIPO REDUCIDO, un ciclo de vida candidato es:",o:[
+"Modelo en V","Proceso Unificado","Modelo Cascada","Modelo Incremental"],c:[3],
+e:"El incremental permite que un equipo chico se enfoque en una parte por vez, y entrega valor antes de tener el sistema completo."},
+
+{u:2,q:"Si los REQUISITOS SON ESTABLES Y BIEN DEFINIDOS, un modelo de ciclo de vida candidato es:",o:[
+"Prototipos Evolutivos","Scrum","Incremental","Modelo en Cascada"],c:[3],
+e:"Con requisitos estables no se paga el costo típico de la cascada, que es su rigidez ante el cambio."},
+
+{u:2,q:"Una premisa del Manifiesto Ágil dice «Responder a los cambios». Lo que significa que:",o:[
+"Debe conseguirse una buena documentación",
+"Debe tenerse un proceso flexible",
+"Debe conseguirse estrictamente el plan establecido",
+"Seguir estrictamente un plan"],c:[1],
+e:"Responder al cambio por sobre seguir un plan: el proceso tiene que poder absorber cambios."},
+
+{u:2,q:"El éxito de los «Métodos Ágiles» se basa en el hecho de que elimina el trabajo de generación de documentación.",o:["Verdadero","Falso"],c:[1],
+e:"El manifiesto dice «sobre», no «en lugar de». Se reduce la documentación que no aporta valor, no toda."},
+
+{u:2,q:"La relación entre «actividades» y «tareas» es la siguiente:",o:[
+"Las actividades incluyen las tareas",
+"Las tareas incluyen las actividades",
+"Las actividades incluyen tareas y éstas pueden incluir también actividades",
+"No tienen relación",
+"Son sinónimos"],c:[0],
+e:"Jerarquía de Pressman: actividad → acción → tarea. La actividad es lo más amplio."},
+
+{u:2,q:"El Estándar 12207 define los siguientes grupos de procesos:",o:[
+"Procesos de acuerdo",
+"Procesos de gestión técnica",
+"Procesos que habilitan proyectos organizacionales",
+"Procesos de ciclo de vida",
+"Procesos externos",
+"Procesos de hardware",
+"Procesos técnicos"],c:[0,1,2,6],
+e:"Cuatro grupos. «Procesos de ciclo de vida», «externos» y «de hardware» no existen como grupo en el estándar."},
+
+{u:2,q:"Considerando el Estándar ISO/IEC 12207, identifique qué afirmaciones son correctas:",o:[
+"Los procesos que define pueden ser utilizados sólo para organizaciones desarrolladoras de software",
+"Es un marco de referencia que contiene procesos, actividades y tareas",
+"Considera sólo el desarrollo y uso del producto de software",
+"Considera y describe procesos relacionados a la compra (adquisición) y venta (provisión) de productos de software",
+"El marco de trabajo que presenta puede ser adaptado a cada organización y a cada proyecto concreto"],c:[1,3,4],
+e:"No es sólo para desarrolladoras —también sirve a quien adquiere— y no cubre sólo desarrollo y uso: llega hasta la disposición (retiro)."},
+
+{u:2,q:"¿Qué grupo de procesos del 12207 permite gestionar y controlar los recursos necesarios para que los proyectos se ejecuten exitosamente?",o:[
+"Procesos que habilitan proyectos organizacionales","Procesos técnicos","Procesos de gestión técnica","Procesos de acuerdo"],c:[2],
+e:"Gestión técnica = gestionar el proyecto: planificación, control, riesgos, configuración, medición."},
+
+{u:2,q:"¿Qué grupo de procesos del 12207 considera el rol de las organizaciones como proveedoras y como usuarias de sistemas de software?",o:[
+"Procesos que habilitan proyectos organizacionales","Procesos Técnicos","Procesos de gestión técnica","Procesos de acuerdo"],c:[3],
+e:"Acuerdo = entre dos organizaciones: adquisición y suministro."},
+
+{u:2,q:"¿Qué grupo de procesos del 12207 describe las acciones técnicas del ciclo de vida, guiando la transformación de las necesidades de los stakeholders en un producto de software?",o:[
+"Procesos de acuerdo","Procesos de gestión técnica","Procesos que habilitan proyectos organizacionales","Procesos técnicos"],c:[3],
+e:"Técnicos = construir el producto: requisitos, arquitectura, diseño, implementación, integración, verificación, validación, operación, mantenimiento, disposición."},
+
+{u:2,q:"¿Qué grupo de procesos del 12207 se utiliza para mejorar las actividades de la organización y la formación del personal, según lo aprendido en experiencias previas?",o:[
+"Procesos de acuerdo","Procesos que habilitan proyectos organizacionales","Procesos técnicos","Procesos de gestión técnica"],c:[1],
+e:"Habilitantes = la organización se prepara: modelo de ciclo de vida, infraestructura, portafolio, recursos humanos, calidad, conocimiento."},
+
+{u:2,q:"El grupo de Procesos Técnicos está vinculado a las Actividades Estructurales que propone Pressman.",o:["Verdadero","Falso"],c:[0],
+e:"Procesos técnicos ↔ actividades estructurales: ambos son «construir el producto»."},
+
+{u:2,q:"El grupo de procesos de Gestión Técnica está vinculado a las Actividades de Soporte que propone Pressman.",o:["Verdadero","Falso"],c:[0],
+e:"Gestión técnica ↔ actividades de soporte o sombrilla: ambos son «gestionar el proyecto»."},
+
+{u:2,q:"El marco de trabajo de Pressman, con actividades estructurales y de soporte, es comparable con el grupo de procesos que «habilitan proyectos organizacionales» del Estándar 12207.",o:["Verdadero","Falso"],c:[1],
+e:"Es la tercera del trío y la única falsa: el marco de Pressman se compara con los procesos técnicos y de gestión técnica. Los habilitantes operan a nivel empresa, no de proyecto."},
+
+/* ---------------- UNIDAD III ---------------- */
+{u:3,q:"¿Cuál es el principal problema en el desarrollo de software que intenta resolver la Gestión de la Configuración de Software?",o:[
+"La consistencia de los programas desarrollados",
+"La consistencia de los documentos generados",
+"El control y gestión del cambio de los productos de software",
+"La evolución de los programas desarrollados"],c:[2],
+e:"Las otras tres son consecuencias o efectos; el problema central es el control del cambio."},
+
+{u:3,q:"La Gestión de Configuración de Software se enfoca en:",o:[
+"La calidad interna de un producto de software",
+"Los cambios que puede sufrir un producto de software",
+"Que los costos de mantenimiento se mantengan al mínimo posible",
+"Asegurar que el producto de software no tiene defectos"],c:[1],
+e:"El objeto de la GCS es el cambio. Asegurar ausencia de defectos es del área de calidad y pruebas."},
+
+{u:3,q:"Un «Proceso de Gestión de Configuración de Software» debería contemplar las siguientes actividades:",o:[
+"Generación de Reportes",
+"Control de Versiones",
+"Control de Cambio",
+"Identificación de elementos",
+"Implementar «bug tracking»",
+"Auditoría",
+"Implementación de Git/SVN"],c:[0,1,2,3,5],
+e:"Las cinco tareas del proceso. El bug tracking es una práctica de gestión de defectos, e implementar Git o SVN es adoptar una herramienta: ninguna de las dos es una actividad del proceso de GCS."},
+
+{u:3,q:"El control de cambio consiste principalmente en:",o:[
+"Asegurar que todo cambio requerido sea previamente aceptado por el cliente",
+"Tener un registro de todos los cambios que fueron solicitados a un producto de software",
+"Asegurar que todos los cambios requeridos sean aceptados, realizados y probados antes de su aplicación",
+"Asegurar que se tenga un registro del estado anterior del elemento a la aplicación del cambio"],c:[2],
+e:"Ojo con esta: las cuatro opciones describen tareas distintas de la GCS y varias son verdaderas por separado. Lo que se pregunta es cuál es el control de CAMBIOS: asegurar que los cambios sean aceptados, realizados y probados ANTES de aplicarse. Guardar el estado anterior del elemento es control de VERSIONES; el registro de las solicitudes es generación de informes; y que el cliente apruebe todo cambio es falso, porque quien aprueba es la autoridad de control de cambios, que no siempre es el cliente. El control de cambios se apoya en el control de versiones para poder volver atrás, pero no es lo mismo."},
+
+{u:3,q:"Una CONFIGURACIÓN es:",o:[
+"El conjunto de valores de inicio de los parámetros de configuración del sistema",
+"La combinación de las librerías de software necesarias para el funcionamiento del sistema",
+"El conjunto de versiones del sistema desde su inicio al momento actual",
+"Una combinación de versiones particulares de los componentes que forman un sistema consistente"],c:[3],
+e:"Ojo con la trampa del lenguaje cotidiano: «configuración» acá no son los parámetros de arranque, sino la combinación consistente de versiones de los componentes."},
+
+{u:3,q:"Una VERSIÓN de un producto de software es:",o:[
+"Una implementación para un contexto diferente de un elemento de configuración probado y aprobado",
+"El software de compilación necesario para generar un ejecutable del producto",
+"Un momento en la vida de un elemento de configuración cuyo estado ha sido probado y aprobado",
+"Un momento en la vida de un sistema de software en el cual es puesto a disposición de los clientes"],c:[2],
+e:"Versión, variante y release comparten estructura de enunciado y se distinguen por una palabra. Versión: momento probado y aprobado de un ECS."},
+
+{u:3,q:"Una VARIANTE representa:",o:[
+"Una implementación para un contexto diferente de un elemento de configuración probado y aprobado",
+"Un momento en la vida de un elemento de configuración cuyo estado ha sido probado y aprobado",
+"Un momento en la vida de un sistema de software en el cual es puesto a disposición de los clientes"],c:[0],
+e:"La variante es para OTRO CONTEXTO (otra plataforma, otro cliente) y coexiste con las demás, no las reemplaza."},
+
+{u:3,q:"Una RELEASE representa:",o:[
+"Un momento en la vida de un sistema de software en el cual es puesto a disposición de los clientes",
+"Una implementación para un contexto diferente de un elemento de configuración probado y aprobado",
+"Un momento en la vida de un elemento de configuración cuyo estado ha sido probado y aprobado"],c:[0],
+e:"Lo distintivo del release es que SALE hacia el cliente. Y es del SISTEMA, no de un elemento aislado."},
+
+{u:3,q:"Un release de un producto de software es:",o:[
+"Una versión del producto que pasó exitosamente el proceso de pruebas",
+"Una Línea Base del producto que ingresa al proceso de pruebas",
+"Una definición de los requerimientos que deben ser incluidos en la próxima versión",
+"Una versión del producto que ha sido entregado al cliente"],c:[3],
+e:"Otra vez lo mismo: lo que define al release es la entrega al cliente, no haber pasado las pruebas —eso lo hacen también versiones que nunca se liberan."},
+
+{u:3,q:"La evolución de una componente de software se conoce como:",o:["Mainline","Baseline","Codeline"],c:[2],
+e:"Codeline: la secuencia de versiones de UN componente. Mainline es la línea principal del sistema; baseline es la línea base."},
+
+{u:3,q:"En todo proyecto de software bajo Gestión de la Configuración existen durante su vida:",o:[
+"Cinco Líneas Base","«n» líneas base","Una Línea Base","Dos Líneas Base","Una Línea Base por etapa del proyecto"],c:[4],
+e:"Una por etapa: no es un número fijo ni una sola para todo el proyecto."},
+
+{u:3,q:"Las Líneas Base en un proyecto de software sirven para:",o:[
+"Saber cuál es la última versión liberada del producto de software",
+"Saber cuál es la configuración de software del proyecto en un momento determinado",
+"Saber cuál es la documentación generada en el proyecto",
+"Saber cuáles son las versiones de software aceptadas por el cliente"],c:[1],
+e:"El distractor más elegido es «la última versión liberada»: eso es el release, no la línea base."},
+
+{u:3,q:"Las «Líneas Base» se utilizan para:",o:[
+"Identificar un elemento de configuración probado y aprobado",
+"Identificar una versión de programa que ya no se utiliza",
+"Identificar una variante de un elemento de configuración",
+"Identificar un punto en el tiempo del proyecto que se toma como referencia"],c:[3],
+e:"Un punto de referencia en el tiempo. Un ECS probado y aprobado, por sí solo, es una versión."},
+
+{u:3,q:"La primera Línea Base de un proyecto de software se genera:",o:[
+"Una vez definido el alcance del proyecto (Plan de Proyecto)",
+"Cuando el producto de software fue aceptado por el cliente",
+"Cuando se tiene la primera versión del software listo para liberar",
+"Una vez realizado el diseño de software y antes de comenzar el proceso de programación"],c:[0],
+e:"La GCS arranca antes que el código: la primera línea base es sobre el plan, cuando queda definido el alcance."},
+
+{u:3,q:"Las Líneas Base se pueden generar sobre:",o:[
+"Un conjunto de documentos y programas",
+"Un conjunto de programas",
+"Un documento",
+"El mainline de un sistema",
+"El codeline de un componente"],c:[0,1,2],
+e:"Sobre documentos, programas, o conjuntos de ambos. El mainline y el codeline son líneas de evolución, no objetos sobre los que se establece una línea base."},
+
+{u:3,q:"De los siguientes artefactos generados durante el desarrollo, ¿cuáles NO deben colocarse bajo Gestión de Configuración?",o:[
+"El Plan de Entrevistas",
+"Las grabaciones de audio de las entrevistas realizadas",
+"Los borradores de las entrevistas realizadas",
+"Las entrevistas realizadas y aprobadas"],c:[1,2],
+e:"Sólo se controla lo aprobado y estable. Los borradores y las grabaciones crudas son material de trabajo, no productos aprobados.",
+w:"En el material esta pregunta figura con puntaje parcial, así que la clave oficial no está confirmada del todo."},
+
+{u:3,q:"¿Qué función cumple el repositorio en un sistema de Gestión de Configuración de Software?",o:[
+"Generar reportes de progreso del proyecto",
+"Almacenar y organizar todos los elementos de configuración del software",
+"Ejecutar las pruebas automatizadas del sistema"],c:[1],
+e:"Almacenar y organizar. Los reportes son otra actividad del proceso y las pruebas no son función del repositorio."},
+
+{u:3,q:"¿Qué información mínima debe incluirse cada vez que se genera un nuevo release de un producto de software?",o:[
+"Documentación electrónica y en papel",
+"Programa de instalación",
+"Estado de la línea base al momento de generar el release",
+"Casos de prueba utilizados",
+"Archivos de datos",
+"Archivos de configuración"],c:[0,1,2,4,5],
+e:"Todo lo necesario para instalar y usar el producto, más el estado de la línea base que identifica qué se entregó.",
+w:"Los casos de prueba son el punto dudoso: son ECS, pero no necesariamente parte del paquete que se entrega al cliente. Verificalo."},
+
+{u:3,q:"La «línea de trabajo principal» en un sistema de control de versiones se conoce como:",o:["master","release","develop","label"],c:[0],
+e:"Master (o main). Develop es la rama de integración en GitFlow, release es la de estabilización."},
+
+{u:3,q:"La rama «principal» (master) que se define en una herramienta de versionado:",o:[
+"Se crea cuando se quiere trabajar en cambios sobre la versión actual del producto",
+"Mantiene los primeros elementos de software que se incorporan al producto",
+"Representa la primera versión del producto de software",
+"Es la que siempre contiene la última versión funcional del sistema"],c:[3],
+e:"Master siempre tiene la última versión funcional. La primera opción describe a una rama secundaria."},
+
+{u:3,q:"Una rama «secundaria» (branch) que se define en una herramienta de versionado:",o:[
+"Se crea cuando se quiere trabajar en cambios sobre la versión actual del producto",
+"Mantiene los primeros elementos de software que se incorporan al producto",
+"Representa la primera versión del producto de software",
+"Es la que siempre contiene la última versión funcional del sistema"],c:[0],
+e:"Es el par de la anterior: mismas opciones, respuesta opuesta. Leé bien cuál de las dos ramas te preguntan."},
+
+{u:3,q:"Si utiliza alguna herramienta para gestionar versiones (Git, SVN, otra), ésta va a requerir que defina mínimamente:",o:[
+"Una rama principal y una rama de trabajo",
+"Una rama principal, una rama de trabajo, y una rama de prueba",
+"Una rama principal del proyecto",
+"No tienen requerimientos mínimos"],c:[2],
+e:"El mínimo es una sola: la principal. Todo lo demás es estrategia de ramificación, no requisito de la herramienta."},
+
+{u:3,q:"Un proyecto dispone en un momento T de una rama principal P. Se aprueba un cambio en el elemento E, que forma parte de P. Las acciones a tomar son:",o:[
+"Comenzar a aplicar el cambio en la rama principal P",
+"Buscar la última rama secundaria creada y trabajar en ésta el cambio requerido",
+"Crear una nueva rama B a partir de P para trabajar el cambio, y cuando esté listo, probado y aprobado, agregarlo a P",
+"Trabajar el cambio por fuera de la herramienta de gestión de versiones y agregarlo a P cuando esté listo para probar"],c:[2],
+e:"Rama nueva desde la principal, y sólo se integra cuando está listo, probado y aprobado. Nunca se trabaja directo sobre la principal ni se reutiliza una rama vieja ajena al cambio."},
+
+{u:3,q:"Para actualizar la rama «principal» con los cambios de la rama «secundaria» deberá:",o:[
+"Hacer un «commit» de la rama secundaria a la rama principal",
+"Hacer una nueva rama y clonar los cambios",
+"«Mezclar» los cambios de la rama secundaria en la rama principal",
+"«Clonar» los cambios de la rama secundaria en la rama principal"],c:[2],
+e:"Merge. Commit registra cambios en la rama en la que estás; clone copia un repositorio entero."},
+
+{u:3,q:"Está utilizando Git y quiere subir los cambios locales al repositorio remoto para compartirlos con el resto de los colaboradores. Ejecutaría:",o:[
+"git clone <repositorioRemoto>","git push origin <branch>","git merge master","git pull"],c:[1],
+e:"Push envía al remoto. Pull trae, clone copia el repositorio completo, merge combina ramas localmente."},
+
+{u:3,q:"La importancia de un mensaje de «commit» radica en que:",o:[
+"Si no se incluye, los revisores no sabrán qué revisar",
+"Si no se incluye, no se puede reportar cambios en el software",
+"Si no se incluye, no se sabrá cuál es la línea base a modificar",
+"Si no se incluye, no se puede saber cómo se resolvió un problema"],c:[3],
+e:"El mensaje es la trazabilidad del porqué: sin él queda el qué cambió pero se pierde el cómo y por qué se resolvió así."},
+
+{u:3,q:"En los sistemas de control de versiones, se conoce como «delta» a:",o:[
+"La diferencia entre una rama develop y release",
+"La diferencia entre dos versiones de un elemento de configuración de software",
+"La diferencia entre una rama develop y master",
+"La diferencia entre la versión inicial y final de un elemento de configuración"],c:[1],
+e:"Entre dos versiones cualesquiera. La opción «inicial y final» es un caso particular, no la definición."},
+
+{u:3,q:"Un «número de versión» debe servir para:",o:[
+"Tener un contador que se incremente cada vez que se genera una nueva release",
+"Indicar cuán antigua es una versión de software",
+"Rápidamente interpretar cuál es el nivel de cambios que tiene el producto de software",
+"Como reemplazo de un nombre alfabético de cada versión del producto"],c:[2],
+e:"Ese es el sentido de SemVer: el número comunica el NIVEL de cambio —si rompe compatibilidad, si agrega funcionalidad o si sólo corrige— no la antigüedad ni un conteo."},
+
+{u:3,q:"Se están corrigiendo bugs sobre la versión 2.0.0. ¿Cuál es el próximo número de versión sugerido?",o:["3.0.0","2.0.1","2.1.1","2.1.0"],c:[1],
+e:"Corrección compatible = se incrementa PATCH. MAJOR sólo ante ruptura de compatibilidad; MINOR ante funcionalidad nueva compatible."},
+
+{u:3,q:"La versión en producción es la 2.3.5 y se incorpora una funcionalidad nueva compatible. Según SemVer, la versión generada es:",o:["2.3.6","2.4.0","2.4.5","3.0.0"],c:[1],
+e:"Se incrementa MINOR y el PATCH SE RESETEA A 0. El error documentado en el material es responder 2.4.5, que costó medio punto. Si la funcionalidad rompiera compatibilidad, sería 3.0.0."},
+
+{u:3,q:"Un sistema tiene las versiones 0.5.1, 0.8.0, 1.0.0, 1.0.5, 1.1.0, 1.1.5, 1.1.20, 1.2.0, 2.0.0 y 2.0.10. ¿Cuál es el primer release?",o:["0.5.1","1.0.0","2.0.0","1.2.0"],c:[1],
+e:"El primer release es la primera versión con MAJOR en 1: la primera versión pública liberada. Las 0.y.z son de desarrollo previo."},
+
+{u:3,q:"Sobre ese mismo sistema: ¿cuáles versiones son compatibles entre sí?",o:[
+"Todas, porque comparten el esquema de numeración",
+"Las que comparten el mismo número MAJOR",
+"Las que comparten el mismo número MINOR",
+"Sólo las consecutivas"],c:[1],
+e:"Se agrupan por MAJOR: 0.5.1 con 0.8.0; de 1.0.0 a 1.2.0 entre sí; y 2.0.0 con 2.0.10. En el material hay una respuesta que lista sólo el grupo del 2.x y queda incompleta."},
+
+{u:3,q:"Se muestra un diagrama con una línea base y tres cambios sucesivos sobre distintos elementos. ¿Cómo queda compuesta la línea base resultante?",o:[
+"A2, B2, C1, E3, F3",
+"A2, B2, C1, D1, E3, F3",
+"A2, B2, C1, D1, E1",
+"A1, B1, C1, D1, E1"],c:[2],
+e:"La regla: la línea base resultante toma la versión más reciente de cada elemento que efectivamente se modificó, y la versión original de los que no se tocaron.",
+w:"La composición exacta depende del diagrama que te toque: verificá qué elementos alcanzó cada cambio."},
+
+{u:3,q:"Una línea base se diferencia de cualquier otra versión de un producto de trabajo porque:",o:[
+"Es la versión más reciente disponible en el repositorio",
+"Fue revisada formalmente y acordada, y sólo puede cambiarse mediante procedimientos formales de control de cambios",
+"Es la versión que está desplegada en producción",
+"Es la única versión que tiene etiqueta en el sistema de control de versiones"],c:[1],
+e:"Lo que la define son la aprobación formal y el régimen de cambio controlado. Un tag sin aprobación registrada es una etiqueta, no una línea base."},
+
+{u:3,q:"Un problema a resolver cuando se libera un release es que:",o:[
+"No necesitan que el cliente tenga la release anterior instalada",
+"Necesitan que el cliente tenga la release anterior instalada"],c:[0],
+e:"No se puede asumir que los clientes instalen todas las releases: algunos saltean versiones y otros instalan desde cero. Por eso la entrega debe ser autocontenida e incluir lo necesario para migrar desde versiones anteriores. Ejemplo: si publicás la 5.2 de una app y alguien la baja teniendo la 4.8, o sin nada instalado, el instalador tiene que resolver los dos casos."},
+
+{u:3,q:"¿Cuál de los siguientes puede ser un Elemento de Configuración de Software (ECS)?",o:[
+"El código fuente",
+"La especificación de requerimientos",
+"Los casos de prueba",
+"Las herramientas y el ambiente utilizados para construir el producto",
+"Los archivos de configuración personal del IDE de cada desarrollador"],c:[0,1,2,3],
+e:"El ambiente y las herramientas sí son ECS: sin ellos no hay reproducibilidad del build. La configuración personal del IDE no afecta al producto ni se comparte."},
+
+/* ======= AMPLIACIÓN — UNIDAD I ======= */
+{u:1,q:"Según la definición que da la cátedra, la ingeniería es la aplicación de conocimiento científico para resolver problemas de significado práctico inmediato que tienen:",o:[
+"Requerimientos y restricciones conflictivas",
+"Requerimientos funcionales y no funcionales",
+"Una solución técnica conocida de antemano",
+"Restricciones exclusivamente económicas"],c:[0],
+e:"Lo que define a la ingeniería es resolver bajo restricciones que se contradicen entre sí: costo contra calidad contra plazo. Sin conflicto entre restricciones no hay problema de ingeniería."},
+
+{u:1,q:"Se dice que el software tiene un papel dual porque:",o:[
+"Sirve tanto a usuarios finales como a desarrolladores",
+"Es a la vez un producto y el vehículo para entregar un producto",
+"Puede ejecutarse en distintas plataformas",
+"Se vende y además se licencia"],c:[1],
+e:"Como producto entrega el potencial de cómputo del hardware; como vehículo es la base del control de la computadora, la comunicación en red y la creación de otros programas."},
+
+{u:1,q:"Que «el software se desarrolla y no se fabrica» implica principalmente que:",o:[
+"Los costos se concentran en la ingeniería y no en la manufactura",
+"El software no necesita control de calidad",
+"Cada copia tiene un costo de producción elevado",
+"Los proyectos de software pueden administrarse como proyectos de manufactura"],c:[0],
+e:"Consecuencia práctica de Pressman: como el costo está en la ingeniería, los proyectos de software NO pueden administrarse como proyectos de manufactura."},
+
+{u:1,q:"Una diferencia entre el mantenimiento de hardware y el de software es que:",o:[
+"El hardware se repara y el software no",
+"Cuando un componente de hardware se desgasta se lo sustituye por una refacción, y para el software no hay refacciones",
+"El software se desgasta más rápido que el hardware",
+"El hardware no requiere mantenimiento"],c:[1],
+e:"Cada falla de software indica un error en el diseño o en el proceso que lo tradujo a código. Por eso hay que rediseñar y reconstruir, no reemplazar por una pieza idéntica."},
+
+{u:1,q:"En la curva real de fallas del software, el nivel mínimo de la tasa de fallas aumenta con el tiempo porque:",o:[
+"Los componentes se deterioran por vibración y temperatura",
+"Cada cambio introduce nuevos errores y no todos se corrigen, y además erosiona la estructura del diseño",
+"El hardware sobre el que corre envejece",
+"Aumenta la cantidad de usuarios"],c:[1],
+e:"Es el «deterioro» del software: no por uso, sino por mantenimiento. Los picos son los cambios; la línea base sube por lo que queda sin corregir."},
+
+{u:1,q:"Según las conclusiones de la crisis del software que presenta la cátedra:",o:[
+"De cada 6 sistemas que se ponen en operación, 2 son cancelados",
+"El presupuesto promedio estimado siempre es la mitad de lo que se paga",
+"Alrededor del 70% de los grandes sistemas no funcionan como se intentó o no son usados",
+"El 90% de los proyectos termina en fecha"],c:[0,1,2],
+e:"Las tres primeras son textuales de la filmina de conclusiones. La última contradice todo el resto de la unidad."},
+
+{u:1,q:"Según las filminas de la cátedra, el origen de la Ingeniería de Software se ubica en:",o:[
+"La conferencia de la OTAN en Garmisch, 1968",
+"Principios de los 80, con las primeras «horror stories» y la creación del Software Engineering Institute por el DoD",
+"La publicación del Manifiesto Ágil en 2001",
+"La aparición del SWEBOK en 2004"],c:[1],
+e:"Ojo con esta: la mayoría de los textos ubica el origen en Garmisch 1968, pero la filmina de la cátedra no lo menciona y habla de los 80, el SEI y el artículo de Scientific American de 1994 sobre el aeropuerto de Denver. Contestá la versión de la cátedra."},
+
+{u:1,q:"Según Brooks, las dificultades ACCIDENTALES son:",o:[
+"Inherentes a la naturaleza del software",
+"Relacionadas a la producción de software, pero que no son inherentes a él",
+"Las que provocan la cancelación de un proyecto",
+"Las que se producen por error humano durante la codificación"],c:[1],
+e:"Accidentales: propias de cómo construimos el software hoy, y por eso reducibles con mejores lenguajes y herramientas. Esenciales: inherentes a su naturaleza, y por eso no eliminables."},
+
+{u:1,q:"¿Cuál de las siguientes NO es una de las cuatro dificultades esenciales de Brooks?",o:[
+"Complejidad","Conformidad","Modificabilidad","Invisibilidad","Inestabilidad"],c:[4],
+e:"Las cuatro son complejidad, conformidad, modificabilidad e invisibilidad. Atención al vocabulario: la cátedra la llama «modificabilidad», aunque otros textos traduzcan «mutabilidad» o «cambiabilidad»."},
+
+{u:1,q:"La tesis de «No Silver Bullet» sostiene que no habrá una mejora de un orden de magnitud en una década porque:",o:[
+"Las herramientas de desarrollo dejaron de evolucionar",
+"Las dificultades accidentales ya fueron muy reducidas y lo que resta es esencia",
+"Los equipos de desarrollo son cada vez menos capacitados",
+"Los lenguajes de programación alcanzaron su límite teórico"],c:[1],
+e:"Como el progreso técnico ya atacó lo accidental —lenguajes de alto nivel, tiempo compartido, entornos integrados— lo que queda es la esencia, que no se elimina. Quedan sólo ataques parciales."},
+
+{u:1,q:"Entre las diferencias que plantea la cátedra entre Programación e Ingeniería de Software, el mantenimiento:",o:[
+"Es poco en ambos casos",
+"En Ingeniería de Software es usualmente mayor al 60% de los costos originales",
+"Sólo existe en proyectos de programación simple",
+"Representa siempre menos del 20% del costo total"],c:[1],
+e:"En programación el mantenimiento es poco; en Ingeniería de Software supera habitualmente el 60% de los costos originales. Coincide con el 60-80% del esfuerzo posterior a la entrega de Pressman."},
+
+{u:1,q:"Según la cátedra, la diferencia entre Ciencia de la Computación e Ingeniería de Software es que:",o:[
+"La Ciencia de la Computación se ocupa de las teorías y fundamentos, y la Ingeniería de Software de los aspectos prácticos de desarrollar y entregar software útil",
+"La Ingeniería de Software es una rama de la Ciencia de la Computación sin diferencias metodológicas",
+"La Ciencia de la Computación se ocupa del hardware y la Ingeniería de Software del software",
+"Son sinónimos en el ámbito académico"],c:[0],
+e:"Y la cátedra agrega una tercera afirmación: la Ingeniería de Software todavía está lejos de ser una ciencia como la Química, la Ingeniería Civil o la Electrónica."},
+
+{u:1,q:"La relación entre Ingeniería de Sistemas e Ingeniería de Software es que:",o:[
+"Son disciplinas independientes sin superposición",
+"La Ingeniería de Sistemas concierne a todos los aspectos del desarrollo de sistemas (hardware, software y proceso de ingeniería), y la de Software es sólo parte de ese proceso",
+"La Ingeniería de Software abarca a la Ingeniería de Sistemas",
+"La Ingeniería de Sistemas se ocupa únicamente del hardware"],c:[1],
+e:"Subconjunto. La de sistemas define el contexto: una necesidad puede asignarse a hardware, a software o a un procedimiento humano, y esa decisión es de ingeniería de sistemas."},
+
+{u:1,q:"¿Cuáles de las siguientes son actividades SOMBRILLA según Pressman?",o:[
+"Gestión de la configuración del software",
+"Medición",
+"Gestión del riesgo",
+"Modelado",
+"Revisiones técnicas",
+"Construcción"],c:[0,1,2,4],
+e:"Modelado y construcción son actividades ESTRUCTURALES: ocupan un lugar en el flujo. Las sombrilla atraviesan todo el proceso. Por eso, a la pregunta «¿en qué fase se hace GCS?», la respuesta es: en todas."},
+
+{u:1,q:"Un plan de capacitación anual para todos los desarrolladores de la empresa corresponde a la calidad a nivel:",o:["Del producto","De proyecto","Organizacional"],c:[2],
+e:"Es capacidad institucional, no de un proyecto puntual. En 12207 corresponde al proceso de Gestión de Recursos Humanos, del grupo de habilitantes organizacionales."},
+
+{u:1,q:"«Un enunciado general de objetivos es suficiente para comenzar a escribir programas; los detalles se afinan después» es un mito:",o:[
+"Del administrador","Del cliente","Del desarrollador"],c:[1],
+e:"Es del cliente. Los del administrador son el manual de estándares, agregar programadores y subcontratar; los del desarrollador son «cuando anda terminamos», «sin ejecutarlo no se evalúa la calidad», «lo único entregable es el programa» y «la documentación es innecesaria»."},
+
+{u:1,q:"Comparando el CHAOS Report de 1994 con el de 2020, se puede concluir que:",o:[
+"La crisis del software terminó: hoy la mayoría de los proyectos son exitosos",
+"La tasa de éxito aproximadamente se duplicó, pero alrededor de 7 de cada 10 proyectos siguen fracasando o desviándose",
+"La situación empeoró respecto de 1994",
+"No hubo variación en 26 años"],c:[1],
+e:"De ~16% de éxito en 1994 a ~31% en 2020. Mejoró, pero no en el orden de magnitud que se esperaba: respalda con datos la tesis de que la crisis pasó de evento a condición crónica."},
+
+{u:1,q:"Según la filmina de «Situación Actual», el modelo en cascada:",o:[
+"Dejó de utilizarse en la industria",
+"Sigue siendo utilizado por más del 40% de las empresas pese a que sus problemas se identificaron hace 20 años",
+"Se usa sólo en proyectos académicos",
+"Fue reemplazado por completo por los métodos ágiles"],c:[1],
+e:"Es el dato que sostiene la frase clave de esa filmina: más allá de las tecnologías, si miramos los procesos, muchas cosas permanecen igual."},
+
+/* ======= AMPLIACIÓN — UNIDAD III ======= */
+{u:3,q:"La Primera Ley de la Ingeniería de Sistemas (Bersoff) establece que:",o:[
+"El costo de un cambio crece exponencialmente con la etapa del ciclo de vida",
+"Sin importar en qué momento del ciclo de vida se encuentre el sistema, éste cambiará, y el deseo de cambiarlo persistirá a lo largo de todo el ciclo de vida",
+"Agregar personal a un proyecto atrasado lo atrasa más",
+"Todo elemento de software debe estar bajo control de configuración desde el inicio"],c:[1],
+e:"Bersoff justifica por qué existe la GCS: el cambio es inevitable y permanente. La primera opción es el costo del cambio (mito del cliente) y la tercera es la Ley de Brooks."},
+
+{u:3,q:"Respecto de cuándo colocar los elementos bajo Gestión de la Configuración:",o:[
+"Cuanto antes, siempre: todo debe estar bajo control desde el día uno",
+"Demasiado temprano genera burocracia y demasiado tarde genera caos",
+"Recién al liberar la primera versión",
+"Sólo cuando el cliente lo exija por contrato"],c:[1],
+e:"El equilibrio es el punto: controlar todo desde el inicio paraliza el trabajo con trámites; controlar tarde deja el proyecto sin trazabilidad. Por eso se controla lo aprobado y estable, no los borradores."},
+
+{u:3,q:"La actividad de «Identificación de Elementos de Configuración» consiste en:",o:[
+"Determinar qué elementos quedarán bajo Gestión de la Configuración y nombrarlos unívocamente, registrando sus metadatos",
+"Detectar los defectos presentes en cada elemento del producto",
+"Establecer qué versión está instalada en cada cliente",
+"Asignar un responsable a cada módulo del sistema"],c:[0],
+e:"Qué se controla y cómo se lo nombra, con sus metadatos: nombre, versión, fecha, autor, descripción, elementos vinculados y puntero al archivo. Si te la toman como desarrollo, el ejemplo concreto es obligatorio."},
+
+{u:3,q:"¿Cuáles de los siguientes son metadatos típicos de un Elemento de Configuración?",o:[
+"Nombre y versión","Fecha y autor","Descripción",
+"Elementos requeridos o vinculados","Cantidad de líneas de código"],c:[0,1,2,3],
+e:"La cantidad de líneas de código es una métrica del producto (Unidad IV), no un metadato de gestión de la configuración."},
+
+{u:3,q:"La auditoría de la configuración tiene como propósito:",o:[
+"Encontrar defectos en el código fuente",
+"Verificar que lo que se declara que compone una línea base o entrega sea efectivamente lo que contiene, y que sea completo y consistente",
+"Medir la productividad del equipo de desarrollo",
+"Aprobar las solicitudes de cambio pendientes"],c:[1],
+e:"La auditoría verifica integridad y conformidad de un conjunto identificado. Encontrar defectos en el código es verificación; aprobar cambios es la autoridad de control de cambios."},
+
+{u:3,q:"La generación de informes en la Gestión de la Configuración sirve para responder preguntas como:",o:[
+"Qué cambió entre dos versiones",
+"Qué solicitudes de cambio están pendientes y en qué estado",
+"Qué elementos componen una línea base determinada",
+"Cuál es el rendimiento del sistema en producción"],c:[0,1,2],
+e:"El rendimiento en producción es una métrica de calidad del producto, no información de configuración."},
+
+{u:3,q:"La línea principal de evolución de un SISTEMA de software se conoce como:",o:["Codeline","Mainline","Baseline","Branch"],c:[1],
+e:"Mainline es la del sistema; codeline es la de UN componente; baseline es la línea base. Las tres se confunden y las tres aparecen como distractores entre sí."},
+
+{u:3,q:"En GitFlow, la rama que se crea para preparar y estabilizar una versión antes de llevarla a producción es:",o:[
+"feature","release","hotfix","develop"],c:[1],
+e:"La rama de release da la ventana de congelamiento donde se hacen las pruebas finales y las auditorías, sin bloquear el desarrollo de la versión siguiente, que sigue en develop."},
+
+{u:3,q:"En GitFlow, una rama de hotfix se crea a partir de:",o:[
+"develop","master (main)","la última rama de feature","una rama de release cerrada"],c:[1],
+e:"El hotfix corrige lo que está en producción, y lo que está en producción está en master. Por eso nace de ahí y no de develop."},
+
+{u:3,q:"Después de aplicar un hotfix sobre producción, ¿a qué ramas hay que integrarlo?",o:[
+"Sólo a master","Sólo a develop","A master y también a develop","A ninguna: el hotfix queda aislado"],c:[2],
+e:"A master para que quede en producción, y a develop para que la corrección no se pierda en la próxima versión. El segundo pull request es el que más se olvida y es parte del flujo."},
+
+{u:3,q:"Una etiqueta (tag) en un sistema de control de versiones:",o:[
+"Es una marca inmutable sobre un punto de la historia del repositorio",
+"Es una rama de trabajo de corta duración",
+"Reemplaza al mensaje de commit",
+"Elimina las versiones anteriores del elemento"],c:[0],
+e:"El tag es la materialización técnica de una línea base, pero no alcanza por sí solo: falta la aprobación formal que la convierte en línea base."},
+
+{u:3,q:"Un conflicto de merge se produce cuando:",o:[
+"Dos ramas modificaron las mismas partes de un mismo elemento",
+"Se intenta hacer push sin haber hecho commit",
+"La rama principal no existe",
+"Dos desarrolladores trabajan en ramas distintas"],c:[0],
+e:"Trabajar en ramas distintas es lo normal y no genera conflicto por sí solo. El conflicto aparece cuando ambas tocaron lo mismo y la herramienta no puede decidir cuál versión vale."},
+
+{u:3,q:"Según SemVer, ¿en qué caso se incrementa el número MAJOR?",o:[
+"Cuando se corrigen defectos sin alterar el comportamiento",
+"Cuando se agrega funcionalidad compatible hacia atrás",
+"Cuando se introducen cambios incompatibles con versiones anteriores",
+"Cada vez que se libera al cliente"],c:[2],
+e:"MAJOR = ruptura de compatibilidad. MINOR = funcionalidad nueva compatible. PATCH = corrección compatible."},
+
+{u:3,q:"La versión actual es 1.9.3 y se agrega funcionalidad compatible hacia atrás. La nueva versión es:",o:[
+"1.9.4","1.10.0","2.0.0","1.10.3"],c:[1],
+e:"MINOR pasa de 9 a 10 —no a 0, porque no es un dígito decimal sino un contador— y PATCH se resetea a 0. Los dos errores clásicos son no resetear el patch y creer que después del 9 viene el 2.0.0."},
+
+{u:3,q:"La diferencia entre el espacio de trabajo (workspace) del desarrollador y el repositorio es que:",o:[
+"El workspace es la copia de trabajo, fuera del control formal hasta que se integra; el repositorio es el depósito controlado de los elementos",
+"Son sinónimos",
+"El repositorio sólo guarda binarios y el workspace guarda el código",
+"El workspace es compartido por todo el equipo"],c:[0],
+e:"Esa distinción es lo que permite que varios trabajen en paralelo: cada uno cambia libremente en su copia, y el control formal se aplica al integrar."},
+
+{u:3,q:"¿Cuál de las siguientes es una ventaja concreta de aplicar Gestión de la Configuración?",o:[
+"Poder reconstruir una versión entregada tiempo atrás",
+"Saber quién cambió qué, cuándo y bajo qué autorización",
+"Poder volver a una versión estable ante un despliegue fallido",
+"Garantizar que el producto no tenga defectos"],c:[0,1,2],
+e:"La GCS no garantiza ausencia de defectos: eso es de verificación y pruebas. Lo que da es reproducibilidad, trazabilidad y reversibilidad."},
+
+{u:3,q:"«La Gestión de la Configuración es sólo para el código fuente». Esta afirmación es:",o:[
+"Verdadera: los demás artefactos no cambian",
+"Falsa: también se controlan especificaciones, diseños, casos de prueba, configuración de ambientes, documentación y planes"],c:[1],
+e:"Es el error más frecuente de la unidad. Si sólo controlás el código, no podés reproducir ni auditar una entrega: falta todo lo que la acompaña."},
+
+{u:3,q:"Un equipo usa Git con ramas de feature y pull requests con revisión obligatoria, pero no tiene líneas base aprobadas ni informes de estado. Se puede afirmar que:",o:[
+"Tiene Gestión de la Configuración completa, porque usa una herramienta de versionado",
+"Tiene control de versiones, pero no Gestión de la Configuración completa: le faltan actividades del proceso",
+"No tiene ninguna forma de control",
+"No necesita nada más si el equipo es chico"],c:[1],
+e:"La herramienta soporta la GCS, no la reemplaza. Control de versiones es una de las cinco tareas; faltan líneas base aprobadas, informes de estado y auditoría."},
+
+/* ======= DE LA CONSULTA PREVIA AL PARCIAL ======= */
+{u:3,q:"¿Cuál es la diferencia entre «git init» y «git clone»?",o:[
+"init crea un repositorio vacío o inicializa uno existente localmente; clone se usa cuando el repositorio ya existe en un remoto y lo traigo a mi máquina",
+"init crea el repositorio en el remoto y clone lo crea en local",
+"Son equivalentes: los dos crean un repositorio local",
+"init sólo funciona con GitHub y clone con cualquier remoto"],c:[0],
+e:"Son las dos formas de empezar a trabajar. init crea la carpeta oculta .git con la configuración, y todo lo que esté dentro de ese directorio pasa a estar versionado. clone se usa cuando el repositorio ya existe en algún lado."},
+
+{u:3,q:"Que Git sea un sistema de control de versiones DESCENTRALIZADO significa que:",o:[
+"Toda la historia y el control de versiones están también en la máquina local, no sólo un snapshot",
+"El repositorio remoto es obligatorio para poder hacer commits",
+"Cada desarrollador trabaja sobre una copia del servidor sin historial",
+"No existe un repositorio central de referencia"],c:[0],
+e:"Por eso un commit crea una nueva versión sin necesidad de tocar el remoto. En un sistema centralizado como SVN sólo tenés un snapshot en tu máquina."},
+
+{u:3,q:"El comando «git branch», sin argumentos:",o:[
+"Lista los branches que tengo en el repositorio",
+"Crea un branch nuevo y me posiciona en él",
+"Elimina el branch actual",
+"Sube el branch actual al remoto"],c:[0],
+e:"Sin argumentos lista; con un nombre crea el branch pero no te posiciona en él. Para crear y posicionarte en un solo paso se usa git checkout -b."},
+
+{u:3,q:"La diferencia entre «git checkout -b rama1» y «git checkout rama1» es que:",o:[
+"Con -b crea la rama nueva desde donde estoy parado y se posiciona en ella; sin -b se mueve a una rama que ya existe",
+"Con -b se mueve a una rama existente y sin -b la crea",
+"Con -b la rama se crea en el remoto",
+"No hay diferencia"],c:[0],
+e:"El -b es «branch nueva». Sin -b, checkout simplemente cambia de rama (switch branches)."},
+
+{u:3,q:"Ante un conflicto de merge, ¿quién debe resolverlo y por qué?",o:[
+"Git automáticamente, eligiendo la versión más reciente",
+"Una persona o equipo que conozca ese código, porque Git no puede decidir arbitrariamente cuál versión debe prevalecer",
+"El administrador del repositorio, siempre",
+"Se descarta la rama que generó el conflicto"],c:[1],
+e:"Sería incorrecto que la herramienta tomara una decisión arbitraria: el que conoce el código es el equipo que lo desarrolló. Por eso la resolución de conflictos es manual."},
+
+{u:3,q:"El mecanismo de «pull request»:",o:[
+"Es una funcionalidad de Git, disponible en cualquier repositorio",
+"Es una funcionalidad de la plataforma GitHub, que se apoya en Git pero lo enriquece para el trabajo colaborativo",
+"Reemplaza al comando git merge en todos los casos",
+"Es lo mismo que un git push"],c:[1],
+e:"Distinción importante: Git es el sistema de control de versiones; GitHub es una plataforma colaborativa construida encima, que agrega cosas que Git no tiene por defecto, como los PR y las reglas de protección de ramas."},
+
+{u:3,q:"¿Se puede crear un pull request sobre una rama que NO está protegida?",o:[
+"No: el PR sólo existe si la rama está protegida",
+"Sí, se puede, aunque pierde sentido: sin protección cualquiera puede saltear el PR y mergear o pushear directo",
+"No, GitHub lo bloquea automáticamente",
+"Sí, y es la práctica recomendada"],c:[1],
+e:"Se puede pero no tiene sentido: si se deja a buena voluntad, alguien se va a olvidar o va a entrar gente nueva al equipo que no conoce la convención. Por eso los proyectos suelen tener un ruleset que fuerza la regla."},
+
+{u:3,q:"Mediante los «rulesets» de GitHub se puede forzar que:",o:[
+"Nadie pueda hacer push directo sobre una rama",
+"Todo merge pase por un pull request",
+"El pull request sea aprobado por al menos una persona distinta del autor",
+"Se alcance un porcentaje mínimo de cobertura de código",
+"Los conflictos de merge se resuelvan automáticamente"],c:[0,1,2,3],
+e:"Lo único que no se puede es resolver conflictos automáticamente: eso siempre requiere intervención humana. Las ramas que típicamente se protegen son master y develop, que en GitFlow aparecen en negrita justamente por ser las persistentes."},
+
+{u:3,q:"Al mergear un pull request, la opción «Squash and merge»:",o:[
+"Lleva los commits de la rama origen tal como están a la rama destino",
+"Combina todos los commits de la rama origen en un único commit en la rama destino",
+"Descarta los cambios y cierra el PR",
+"Reescribe la historia de la rama destino sobre la de origen"],c:[1],
+e:"La rama de feature conserva su historia completa; la rama destino recibe un solo commit. Se usa para no ensuciar develop con decenas de commits de trabajo en progreso. Las otras dos opciones son merge commit y rebase."},
+
+{u:3,q:"GitHub indica «not able to merge» al intentar llevar develop a master. La causa más común es que:",o:[
+"La rama develop quedó desactualizada respecto de master y hay que actualizarla primero",
+"El repositorio superó su límite de tamaño",
+"Falta hacer commit de los cambios",
+"La rama master fue eliminada"],c:[0],
+e:"Master avanzó con cambios que develop nunca incorporó. La secuencia para resolverlo: git checkout develop, git merge master (traer master a develop), y recién después git checkout master y git merge develop. En la web es el botón «Update branch»."},
+
+{u:3,q:"Después de aprobar y mergear un pull request, ¿hace falta volver a probar?",o:[
+"No: si cada rama fue probada por separado, el merge es seguro",
+"Sí: al combinar las ramas el código resultante es otro, por lo que corresponden pruebas de integración",
+"Sólo si hubo conflictos",
+"Sólo si lo pide el revisor"],c:[1],
+e:"Aunque cada rama haya tenido todas sus pruebas hechas, después del merge el código es distinto. Por eso conviene automatizar esa verificación con integración continua, en lugar de dejarla a buena voluntad."},
+
+{u:3,q:"Siguiendo GitFlow, si hay tres features terminados que deben salir juntos en una misma versión, la secuencia de merges es:",o:[
+"Cada feature directo a master, uno por uno",
+"Cada feature a develop; después develop a la rama de release; y finalmente release a master",
+"Los tres features entre sí, y el resultado a master",
+"Cada feature a la rama de release, y de ahí a develop"],c:[1],
+e:"Los features suben por develop y se empaquetan en la rama de release antes de llegar a master. Los hotfixes son la excepción: van directo a master, porque corrigen lo que ya está en producción."},
+
+/* ======= CYNEFIN (Unidad II) ======= */
+{u:2,q:"Los cinco dominios del marco Cynefin son:",o:[
+"Simple, Complicado, Complejo, Caótico y Desordenado",
+"Simple, Medio, Difícil, Crítico y Desconocido",
+"Predictivo, Iterativo, Incremental, Ágil y Híbrido",
+"Inicial, Gestionado, Definido, Cuantitativo y Optimizado"],c:[0],
+e:"La última opción son los niveles de madurez de CMMI: es el distractor más fuerte. Cynefin clasifica dominios de complejidad y, para cada uno, la forma eficiente de responder."},
+
+{u:2,q:"Según Cynefin, ¿qué tipo de práctica corresponde a cada dominio?",o:[
+"Simple: mejores prácticas",
+"Complicado: buenas prácticas (cuerpo de expertos)",
+"Complejo: prácticas emergentes",
+"Caótico: prácticas novedosas (improvisación)",
+"Desordenado: mejores prácticas"],c:[0,1,2,3],
+e:"En el dominio desordenado no hay práctica asociada, porque ni siquiera se sabe en qué dominio se está: todo lo que se haga debe apuntar a SALIR de ese espacio hacia uno identificado."},
+
+{u:2,q:"En términos de Cynefin, Scrum y los métodos ágiles se ubican en el dominio:",o:[
+"Simple","Complicado","Complejo","Caótico"],c:[2],
+e:"Scrum genera un contexto iterativo de inspección y adaptación para encontrar prácticas emergentes, y eso es lo que corresponde al dominio complejo. En el simple, un proceso de pasos definidos es MÁS eficiente que Scrum; en el complicado conviene un cuerpo de expertos; y en el caótico Scrum no sirve."},
+
+{u:2,q:"Según el marco Cynefin, el error más común de la industria del software consiste en:",o:[
+"Aplicar métodos ágiles a problemas simples y repetitivos",
+"Aplicar un enfoque secuencial por fases y detalladamente planificado —la respuesta del dominio simple— a un problema que en realidad es complejo",
+"Improvisar en contextos donde existen buenas prácticas conocidas",
+"Consultar expertos en lugar de experimentar"],c:[1],
+e:"Es el peligro del dominio desordenado, y el diagnóstico de fondo del CHAOS Report y de la crítica al uso indiscriminado de la cascada: se planifica en detalle por adelantado algo cuyos requisitos todavía no se conocen."},
+
+{u:2,q:"Si se cae el sistema de despacho de vuelos de un aeropuerto, según Cynefin estamos en el dominio:",o:[
+"Complicado: hay que analizar la causa antes de actuar",
+"Caótico: hay que actuar de inmediato para restablecer el orden, y alguien debe tomar el control",
+"Complejo: conviene experimentar con distintas soluciones",
+"Simple: se aplica el procedimiento estándar"],c:[1],
+e:"En una crisis se actúa primero y se analiza después. Recién una vez estabilizada la situación, el problema se mueve a otro dominio donde sí corresponde el análisis de causa raíz."},
+
+/* ======= ROLES EN LA GCS (Unidad III) ======= */
+{u:3,q:"El rol de «gestor de configuración» tiene como responsabilidad:",o:[
+"Definir y ejecutar el plan de GCS, identificar los elementos de configuración, administrar el repositorio y emitir los informes de estado",
+"Escribir el código de los elementos bajo control",
+"Aprobar todas las solicitudes de cambio del proyecto",
+"Ejecutar las pruebas de aceptación con el cliente"],c:[0],
+e:"Es quien opera el proceso. Aprobar los cambios es de la autoridad de control de cambios, y codificar es del desarrollador."},
+
+{u:3,q:"La autoridad de control de cambios (o comité de control de cambios) es la que:",o:[
+"Evalúa las solicitudes de cambio sobre elementos bajo línea base y decide si se aprueban, rechazan, difieren o requieren más información",
+"Ejecuta técnicamente los cambios aprobados",
+"Administra el repositorio y los permisos de acceso",
+"Redacta la especificación de requerimientos"],c:[0],
+e:"Decide, no ejecuta. Y no siempre es el cliente: es la autoridad designada en el proyecto, que puede incluir al cliente pero también al líder técnico, calidad y otros roles según el alcance del cambio."},
+
+{u:3,q:"Los roles en la Gestión de la Configuración se clasifican en:",o:[
+"Individuales, organizacionales, del proyecto y externos",
+"Técnicos y administrativos",
+"Internos y de soporte",
+"Operativos, tácticos y estratégicos"],c:[0],
+e:"Los organizacionales definen las políticas corporativas; los del proyecto las adaptan; y entre los externos están el cliente, los proveedores que aportan elementos de configuración y los organismos de auditoría."},
+
+{u:3,q:"Dentro de un proyecto, ¿quién verifica que el proceso de GCS se cumpla efectivamente?",o:[
+"El responsable de calidad (QA)",
+"El desarrollador que hizo el cambio",
+"El cliente",
+"Nadie: el proceso se cumple por definición si está escrito"],c:[0],
+e:"Que el proceso esté definido no garantiza que se ejecute. Verificar el cumplimiento efectivo es función de aseguramiento de la calidad, que es un rol distinto del que produce el elemento."},
+
+/* ======= GCS SEGÚN MODELO Y TIPO DE PRODUCTO (Unidad III) ======= */
+{u:3,q:"Comparando la GCS en un modelo predictivo (cascada) y en uno ágil, ¿qué afirmaciones son correctas?",o:[
+"En cascada las líneas base son pocas y formales, por fase; en ágil son muchas y frecuentes",
+"En cascada el control de cambios pasa por un comité formal; en ágil pasa por el pull request y las compuertas automáticas del pipeline",
+"En cascada la auditoría son eventos programados; en ágil tiende a ser continua y automatizada",
+"En ágil desaparecen las líneas base"],c:[0,1,2],
+e:"Las líneas base no desaparecen en ágil: son más frecuentes y más chicas. Cada versión desplegable etiquetada y aprobada es una línea base."},
+
+{u:3,q:"En un equipo ágil, ¿qué cumple la función que en un modelo predictivo cumple el comité de control de cambios?",o:[
+"El pull request con revisión obligatoria, sumado a las compuertas automáticas del pipeline y al backlog priorizado por el dueño de producto",
+"Nada: en ágil no hay control de cambios",
+"El gestor de configuración en soledad",
+"Las pruebas de aceptación del cliente"],c:[0],
+e:"El comité subsiste, pero acotado a cambios de arquitectura, contractuales o regulatorios. El resto del control se automatiza y se descentraliza, que es más rápido y menos evadible que una reunión periódica."},
+
+{u:3,q:"En software CRÍTICO (médico, aeronáutico, financiero), la GCS exige particularmente:",o:[
+"Trazabilidad requisito↔código↔prueba y retención prolongada de la evidencia",
+"Líneas base formales con aprobación documentada",
+"Auditorías, en muchos casos externas",
+"Prescindir del control de cambios para acelerar las correcciones"],c:[0,1,2],
+e:"Cuanto mayor es la criticidad, más formal es la GCS: es exactamente al revés que la última opción. La evidencia auditable es un requisito, no una preferencia."},
+
+{u:3,q:"En un producto de software instalable en múltiples clientes (COTS), la GCS debe gestionar de forma intensiva:",o:[
+"Variantes y ramas de mantenimiento por cada versión soportada",
+"Una única versión en producción",
+"Sólo la última release",
+"Exclusivamente el código fuente"],c:[0],
+e:"Es el caso opuesto al SaaS, donde hay una sola versión viva y el foco está en la reproducibilidad del entorno y el rollback rápido. En COTS conviven versiones y variantes para distintos clientes, mercados o plataformas."},
+
+{u:3,q:"En un sistema EMBEBIDO, una particularidad de la GCS es que:",o:[
+"Hay que versionar en conjunto software, firmware y hardware, y las variantes por modelo de dispositivo son centrales",
+"No hace falta control de versiones porque el software no cambia",
+"Sólo se controla la documentación",
+"El control de configuración lo realiza el fabricante del hardware"],c:[0],
+e:"Una versión de software sólo tiene sentido asociada a la versión de firmware y de hardware sobre la que corre: la configuración abarca las tres cosas."},
+
+/* ======= CALIDAD (Unidad I) ======= */
+{u:1,q:"Relacione cada iniciativa con su nivel de calidad. ¿Cuáles corresponden a calidad DE PRODUCTO?",o:[
+"Medir el tiempo de respuesta bajo carga y compararlo contra el SLA acordado",
+"Evaluar la mantenibilidad con métricas de complejidad y acoplamiento",
+"Certificar a la empresa en el nivel 3 de CMMI",
+"Registrar el desvío de esfuerzo estimado contra real de cada sprint"],c:[0,1],
+e:"La certificación CMMI es calidad organizacional y el desvío de esfuerzo es calidad de proyecto. Los atributos del producto —eficiencia de desempeño, mantenibilidad— se estandarizan en la familia ISO/IEC 25000."},
+
+{u:1,q:"¿Por qué una organización con buena calidad de proceso puede igualmente entregar un producto malo?",o:[
+"Porque el proceso garantiza repetibilidad y control, pero no acierto: se puede ejecutar impecablemente un proyecto cuyos requisitos se elicitaron con el interlocutor equivocado",
+"Porque la calidad de proceso y la de producto no tienen ninguna relación",
+"Porque los procesos maduros ralentizan el desarrollo",
+"Porque la certificación se obtiene sin cumplir requisitos"],c:[0],
+e:"Todas las verificaciones dan verde porque verifican contra la especificación errónea. El proceso asegura que hagas bien las cosas; no asegura que hagas las cosas correctas. De ahí la distinción entre verificación y validación."}
+
+];
+
+/* ============================================================
+   ESTADO Y LÓGICA
+   ============================================================ */
+const S = {units:new Set([1,2,3]), n:20, mode:'practice', queue:[], i:0, answers:[], sent:false};
+
+const $ = id => document.getElementById(id);
+const UNAMES = {1:'Unidad I',2:'Unidad II',3:'Unidad III'};
+
+function shuffle(a){const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+
+function available(){return BANK.filter(q=>S.units.has(q.u)).length;}
+function refreshAvail(){
+  const n = available();
+  $('avail').textContent = n + ' preguntas disponibles con esta selección.';
+  $('start').disabled = n === 0;
+}
+
+/* --- chips --- */
+document.querySelectorAll('#units .chip').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const u = +b.dataset.u;
+    const on = b.getAttribute('aria-pressed') === 'true';
+    if(on && S.units.size === 1) return;
+    if(on){S.units.delete(u);b.setAttribute('aria-pressed','false');}
+    else{S.units.add(u);b.setAttribute('aria-pressed','true');}
+    refreshAvail();
+  });
+});
+document.querySelectorAll('#count .chip').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#count .chip').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    S.n = +b.dataset.n;
+  });
+});
+document.querySelectorAll('#mode .chip').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#mode .chip').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    S.mode = b.dataset.m;
+    $('modehint').textContent = S.mode === 'practice'
+      ? 'Cada respuesta se corrige apenas la enviás, con la explicación de por qué.'
+      : 'No vas a ver si acertaste hasta el final. Más parecido al parcial real.';
+  });
+});
+
+/* --- arranque --- */
+function buildQueue(pool){
+  let qs = shuffle(pool);
+  if(S.n > 0) qs = qs.slice(0, S.n);
+  S.queue = qs.map(q=>{
+    const idx = q.o.map((_,i)=>i);
+    const order = shuffle(idx);
+    return {
+      ref:q,
+      opts:order.map(i=>q.o[i]),
+      correct:order.map((orig,pos)=>q.c.includes(orig)?pos:-1).filter(x=>x>=0).sort((a,b)=>a-b)
+    };
+  });
+  S.i = 0; S.answers = []; S.sent = false;
+}
+
+function start(pool){
+  buildQueue(pool || BANK.filter(q=>S.units.has(q.u)));
+  $('setup').classList.add('hide');
+  $('result').classList.add('hide');
+  $('quiz').classList.remove('hide');
+  render();
+  window.scrollTo({top:0});
+}
+$('start').addEventListener('click',()=>start());
+
+/* --- render de pregunta --- */
+function render(){
+  const item = S.queue[S.i], q = item.ref;
+  const multi = item.correct.length > 1;
+
+  document.documentElement.style.setProperty('--accent', 'var(--u'+q.u+')');
+  $('pos').textContent = 'Pregunta ' + (S.i+1) + ' de ' + S.queue.length;
+  const tag = $('utag'); tag.textContent = UNAMES[q.u]; tag.className = 'utag u'+q.u;
+  $('track').style.width = ((S.i)/S.queue.length*100) + '%';
+
+  const okN = S.answers.filter(a=>a.ok).length;
+  const badN = S.answers.filter(a=>!a.ok).length;
+  $('score').innerHTML = S.mode === 'practice' && S.answers.length
+    ? '<b>'+okN+'</b> · <i>'+badN+'</i>' : '';
+
+  $('qtext').textContent = q.q;
+  $('qkind').textContent = multi ? 'Seleccione una o más de una.' : 'Seleccione una.';
+
+  const ul = $('opts'); ul.innerHTML = ''; ul.className = 'opts';
+  item.opts.forEach((txt,i)=>{
+    const li = document.createElement('li'); li.className = 'opt';
+    const lab = document.createElement('label');
+    const inp = document.createElement('input');
+    inp.type = multi ? 'checkbox' : 'radio';
+    inp.name = 'o'; inp.value = i;
+    const sp = document.createElement('span'); sp.className='txt'; sp.textContent = txt;
+    lab.appendChild(inp); lab.appendChild(sp);
+    li.appendChild(lab); ul.appendChild(li);
+  });
+
+  $('verdict').classList.add('hide');
+  $('vflag').classList.add('hide');
+  $('send').classList.remove('hide');
+  $('next').classList.add('hide');
+  S.sent = false;
+}
+
+/* --- responder --- */
+$('send').addEventListener('click',()=>{
+  if(S.sent) return;
+  const picked = [...document.querySelectorAll('#opts input:checked')].map(i=>+i.value).sort((a,b)=>a-b);
+  if(!picked.length) return;
+
+  const item = S.queue[S.i];
+  const ok = picked.length === item.correct.length && picked.every((v,k)=>v === item.correct[k]);
+  S.answers.push({ref:item.ref, ok:ok, picked:picked, item:item});
+  S.sent = true;
+
+  document.querySelectorAll('#opts input').forEach(i=>i.disabled = true);
+  $('opts').classList.add('locked');
+  $('send').classList.add('hide');
+  $('next').classList.remove('hide');
+  $('next').textContent = (S.i === S.queue.length-1) ? 'Ver resultado' : 'Siguiente';
+
+  if(S.mode === 'practice'){
+    [...$('opts').children].forEach((li,i)=>{
+      const isC = item.correct.includes(i), isP = picked.includes(i);
+      const mk = document.createElement('span'); mk.className='mark';
+      if(isC){li.classList.add('correct'); mk.textContent = isP ? '✓' : '✓ era correcta'; li.querySelector('label').appendChild(mk);}
+      else if(isP){li.classList.add('wrong'); mk.textContent='✗'; li.querySelector('label').appendChild(mk);}
+    });
+    const v = $('verdict');
+    v.className = 'verdict ' + (ok?'ok':'bad');
+    $('vhead').textContent = ok ? 'Correcto' : 'Incorrecto';
+    $('vbody').textContent = item.ref.e;
+    if(item.ref.w){$('vflag').textContent = '⚠️ ' + item.ref.w; $('vflag').classList.remove('hide');}
+    v.classList.remove('hide');
+    const okN = S.answers.filter(a=>a.ok).length, badN = S.answers.length - okN;
+    $('score').innerHTML = '<b>'+okN+'</b> · <i>'+badN+'</i>';
+  }
+});
+
+$('next').addEventListener('click',()=>{
+  if(S.i === S.queue.length-1){ finish(); return; }
+  S.i++; render(); window.scrollTo({top:0,behavior:'smooth'});
+});
+$('quit').addEventListener('click', finish);
+
+/* --- resultado --- */
+function finish(){
+  if(!S.answers.length){ $('quiz').classList.add('hide'); $('setup').classList.remove('hide'); return; }
+  $('quiz').classList.add('hide');
+  $('result').classList.remove('hide');
+
+  const total = S.answers.length;
+  const okN = S.answers.filter(a=>a.ok).length;
+  const pct = Math.round(okN/total*100);
+  $('pct').textContent = pct + '%';
+  $('pctsub').textContent = okN + ' de ' + total + ' correctas' + (S.i+1 < S.queue.length ? ' (terminaste antes)' : '');
+
+  const rows = {};
+  S.answers.forEach(a=>{
+    const u = a.ref.u;
+    rows[u] = rows[u] || {ok:0,t:0};
+    rows[u].t++; if(a.ok) rows[u].ok++;
+  });
+  let html = '<tr><th>Unidad</th><th class="num" style="text-align:right">Correctas</th><th class="num" style="text-align:right">%</th></tr>';
+  Object.keys(rows).sort().forEach(u=>{
+    const r = rows[u];
+    html += '<tr><td>'+UNAMES[u]+'</td><td class="num">'+r.ok+' / '+r.t+'</td><td class="num">'+Math.round(r.ok/r.t*100)+'%</td></tr>';
+  });
+  $('breakdown').innerHTML = html;
+
+  const fails = S.answers.filter(a=>!a.ok);
+  if(fails.length){
+    $('review').classList.remove('hide');
+    $('onlyfails').classList.remove('hide');
+    $('revlist').innerHTML = fails.map(a=>{
+      const corr = a.item.correct.map(i=>a.item.opts[i]).join(' · ');
+      return '<div class="rev-item"><p class="q">'+esc(a.ref.q)+'</p>'+
+             '<p class="a"><b>Correcta:</b> '+esc(corr)+'<br>'+esc(a.ref.e)+'</p></div>';
+    }).join('');
+  } else {
+    $('review').classList.add('hide');
+    $('onlyfails').classList.add('hide');
+  }
+  window.scrollTo({top:0});
+  try{ localStorage.setItem('iycsw:last', JSON.stringify({pct:pct, t:total, d:Date.now()})); }catch(e){}
+}
+function esc(s){const d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+
+$('again').addEventListener('click',()=>start());
+$('onlyfails').addEventListener('click',()=>{
+  const pool = S.answers.filter(a=>!a.ok).map(a=>a.ref);
+  const keep = S.n; S.n = 0; start(pool); S.n = keep;
+});
+$('back').addEventListener('click',()=>{
+  $('result').classList.add('hide'); $('setup').classList.remove('hide'); window.scrollTo({top:0});
+});
+
+refreshAvail();
+</script>
+</body>
+</html>
